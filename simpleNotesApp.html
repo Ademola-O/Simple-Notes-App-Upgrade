@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Notes App</title>
+
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- Header with title and theme toggle -->
+        <div class="header">
+            <h1>My Notes</h1>
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark/light mode">
+                <span id="themeIcon">🌙</span>
+            </button>
+        </div>
+
+
+        <!-- Title Textarea -->
+        <textarea id="title" placeholder="Enter title..."></textarea>
+
+        <!-- Content Textarea -->
+        <textarea id="content" placeholder="Write your content here..."></textarea>
+
+        <!-- Save Button -->
+        <button class="save-btn" onclick="saveNote()">Save Note</button>
+
+        <!-- Area Where Notes Appear -->
+        <div class="saved-notes" id="savedNotes"></div>
+    </div>
+
+    <!-- Link to JS file -->
+    <script src="notesApp.js"></script>
+    
+
+</body>
+</html>

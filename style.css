@@ -1,0 +1,452 @@
+/* =====================================================================
+   Simple Notes App: style.css
+
+  
+
+   IMPORTANT for notesApp.js: deleteNote() waits for the "animationend"
+   event on the note before removing it. That event also fires for animations
+   on elements INSIDE the note, so never add an animation to the note's
+   children (title, text or delete button). Use transitions instead.
+   ===================================================================== */
+
+
+/* ---------------------------------------------------------------------
+   1. COLOURS
+   Every colour lives here as a variable. Dark mode redefines the same names
+   under body.dark, so toggling that one class re-themes the whole app.
+   --------------------------------------------------------------------- */
+
+:root {
+    --bg-page:        linear-gradient(135deg, #eef2ff 0%, #fdf2f8 100%);
+    --bg-container:   rgba(255, 255, 255, 0.88);
+    --bg-note:        #ffffff;
+    --bg-input:       #f8fafc;
+    --text-primary:   #1e1b4b;
+    --text-secondary: #475569;
+    --text-muted:     #94a3b8;
+    --border-color:   #e2e8f0;
+    --accent:         #6366f1;
+    --accent-2:       #7c3aed;
+    --accent-hover:   #4f46e5;
+    --accent-glow:    rgba(99, 102, 241, 0.25);
+    --on-accent:      #ffffff;
+    --shadow:         rgba(79, 70, 229, 0.12);
+    --delete-bg:      #fee2e2;
+    --delete-text:    #dc2626;
+    --delete-hover:   #dc2626;
+    --blob-1:         rgba(99, 102, 241, 0.25);
+    --blob-2:         rgba(236, 72, 153, 0.20);
+
+    /* Each saved note gets one of these four accent colours in turn */
+    --note-1: #6366f1;
+    --note-2: #ec4899;
+    --note-3: #14b8a6;
+    --note-4: #f59e0b;
+}
+
+body.dark {
+    --bg-page:        linear-gradient(135deg, #0b1020 0%, #1a1033 100%);
+    --bg-container:   rgba(22, 27, 50, 0.88);
+    --bg-note:        #1b2142;
+    --bg-input:       #141a36;
+    --text-primary:   #e8eaf6;
+    --text-secondary: #aab2d5;
+    --text-muted:     #6b749c;
+    --border-color:   #2d3561;
+    --accent:         #818cf8;
+    --accent-2:       #a78bfa;
+    --accent-hover:   #a5b4fc;
+    --accent-glow:    rgba(129, 140, 248, 0.30);
+    --on-accent:      #0f172a;     /* dark text: white would be hard to read on light purple */
+    --shadow:         rgba(0, 0, 0, 0.45);
+    --delete-bg:      rgba(248, 113, 113, 0.15);
+    --delete-text:    #f87171;
+    --delete-hover:   #ef4444;
+    --blob-1:         rgba(129, 140, 248, 0.18);
+    --blob-2:         rgba(244, 114, 182, 0.12);
+
+    --note-1: #818cf8;
+    --note-2: #f472b6;
+    --note-3: #2dd4bf;
+    --note-4: #fbbf24;
+
+    /* Tells the browser to draw its own controls (scrollbars) in dark colours */
+    color-scheme: dark;
+}
+
+
+/* ---------------------------------------------------------------------
+   2. BASE STYLES AND BACKGROUND
+   --------------------------------------------------------------------- */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    background: var(--bg-page);
+    background-attachment: fixed;   /* the gradient stays put while you scroll */
+    color: var(--text-primary);
+    padding: 48px 20px;
+    min-height: 100vh;
+    transition: color 0.3s ease;
+}
+
+/* Two soft blurred colour blobs behind everything for depth.
+   They are decoration only, so pointer-events: none lets clicks pass through. */
+body::before,
+body::after {
+    content: '';
+    position: fixed;
+    width: 420px;
+    height: 420px;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: -1;
+}
+
+body::before {
+    background: var(--blob-1);
+    top: -120px;
+    left: -120px;
+}
+
+body::after {
+    background: var(--blob-2);
+    bottom: -140px;
+    right: -120px;
+}
+
+::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+/* A clear outline for keyboard users. :focus-visible ignores mouse clicks. */
+button:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+
+
+/* ---------------------------------------------------------------------
+   3. CONTAINER AND HEADER
+   --------------------------------------------------------------------- */
+
+.container {
+    position: relative;
+    width: 100%;
+    max-width: 600px;
+    margin: auto;
+    padding: 32px;
+    background: var(--bg-container);
+    border: 1px solid var(--border-color);
+    border-radius: 24px;
+    box-shadow: 0 20px 50px var(--shadow);
+    backdrop-filter: blur(14px);            /* frosted-glass effect */
+    -webkit-backdrop-filter: blur(14px);
+    overflow: hidden;
+    transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* A colourful strip across the top of the card */
+.container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 5px;
+    background: linear-gradient(90deg, var(--note-1), var(--note-2), var(--note-3), var(--note-4));
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+}
+
+h1 {
+    margin: 0;
+    font-size: clamp(1.6rem, 6vw, 2.2rem);
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    color: var(--accent);   /* fallback if gradient text isn't supported */
+    background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--note-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+
+/* ---------------------------------------------------------------------
+   4. THEME TOGGLE BUTTON
+   --------------------------------------------------------------------- */
+
+.theme-toggle {
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    line-height: 1;
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.25s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.theme-toggle:hover {
+    transform: rotate(20deg) scale(1.08);
+    border-color: var(--accent);
+    box-shadow: 0 4px 14px var(--accent-glow);
+}
+
+.theme-toggle:active {
+    transform: scale(0.95);
+}
+
+
+/* ---------------------------------------------------------------------
+   5. INPUTS AND SAVE BUTTON
+   --------------------------------------------------------------------- */
+
+textarea {
+    display: block;
+    width: 100%;
+    padding: 14px 16px;
+    margin: 0 0 16px;
+    font-family: inherit;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--text-primary);
+    background: var(--bg-input);
+    border: 2px solid var(--border-color);
+    border-radius: 14px;
+    resize: vertical;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.3s ease, color 0.3s ease;
+}
+
+textarea::placeholder {
+    color: var(--text-muted);
+}
+
+/* A soft glowing ring when you click into a box */
+textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-glow);
+}
+
+/* The title box is a bit shorter and bolder */
+#title {
+    height: 58px;
+    font-weight: 600;
+}
+
+#content {
+    height: 160px;
+}
+
+.save-btn {
+    width: 100%;
+    padding: 15px;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    color: var(--on-accent);
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    box-shadow: 0 8px 20px var(--accent-glow);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.save-btn::before {
+    content: '✎';
+    margin-right: 8px;
+}
+
+.save-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 26px var(--accent-glow);
+    filter: brightness(1.08);
+}
+
+.save-btn:active {
+    transform: translateY(0) scale(0.99);
+}
+
+
+/* ---------------------------------------------------------------------
+   6. SAVED NOTES AND THE DELETE BUTTON
+   --------------------------------------------------------------------- */
+
+.saved-notes {
+    margin-top: 32px;
+}
+
+/* :empty matches the box only when it has nothing inside it, so this friendly
+   message shows at the start, and again after the last note is deleted */
+.saved-notes:empty::before {
+    content: 'Your notes will appear here ✨';
+    display: block;
+    padding: 36px 20px;
+    text-align: center;
+    font-size: 15px;
+    color: var(--text-muted);
+    border: 2px dashed var(--border-color);
+    border-radius: 16px;
+}
+
+.note {
+    position: relative;
+    margin-bottom: 16px;
+    padding: 18px 20px;
+    background: var(--bg-note);
+    border: 1px solid var(--border-color);
+    border-left: 6px solid var(--note-color, var(--accent));
+    border-radius: 16px;
+    box-shadow: 0 4px 14px var(--shadow);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.3s ease, border-color 0.3s ease;
+    animation: noteIn 0.3s ease;
+}
+
+/* Cycle through four accent colours: note 1, 2, 3, 4, then back to 1 */
+.note:nth-child(4n + 1) { --note-color: var(--note-1); }
+.note:nth-child(4n + 2) { --note-color: var(--note-2); }
+.note:nth-child(4n + 3) { --note-color: var(--note-3); }
+.note:nth-child(4n + 4) { --note-color: var(--note-4); }
+
+.note:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px var(--shadow);
+}
+
+.note-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.note h3 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;   /* very long words wrap instead of breaking the layout */
+}
+
+.note p {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.7;
+    color: var(--text-secondary);
+    white-space: pre-wrap;     /* keeps the line breaks the user typed */
+    overflow-wrap: anywhere;
+}
+
+/* A small round button that turns red when you hover it */
+.delete-btn {
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    line-height: 1;
+    color: var(--text-muted);
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.delete-btn:hover {
+    color: var(--delete-text);
+    background: var(--delete-bg);
+    transform: scale(1.1);
+}
+
+.delete-btn:active {
+    background: var(--delete-hover);
+    color: #ffffff;
+}
+
+/* These two animations are used by notesApp.js. Keep the names the same. */
+@keyframes noteIn {
+    from { opacity: 0; transform: translateY(-12px) scale(0.98); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* deleteNote() adds this class, then removes the note when the animation ends.
+   It sits AFTER .note so its animation wins. */
+.note-removing {
+    animation: noteOut 0.25s ease forwards;
+}
+
+@keyframes noteOut {
+    from { opacity: 1; transform: scale(1) translateX(0); }
+    to   { opacity: 0; transform: scale(0.92) translateX(24px); }
+}
+
+
+/* ---------------------------------------------------------------------
+   7. RESPONSIVE RULES
+   --------------------------------------------------------------------- */
+
+@media (max-width: 480px) {
+
+    body {
+        padding: 24px 14px;
+    }
+
+    .container {
+        padding: 22px 18px;
+        border-radius: 20px;
+    }
+
+    .note {
+        padding: 16px;
+    }
+}
+
+
+/* ---------------------------------------------------------------------
+   8. REDUCED MOTION
+   People who ask their device to reduce motion get near-instant animations.
+   We shorten them instead of switching them off, because deleteNote() in
+   notesApp.js waits for "animationend": if the animation were removed
+   completely, that event would never fire and deleted notes would stay.
+   --------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+
+    .note:hover,
+    .save-btn:hover,
+    .theme-toggle:hover,
+    .delete-btn:hover {
+        transform: none;
+    }
+}
